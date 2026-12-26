@@ -1,5 +1,7 @@
 # pg-impact technical design
 
+The [approved v0.1 specification](v0.1.md) governs the synthetic prototype. The coordinator, integrations, ranking and action paths below remain proposals outside v0.1.
+
 **Engineering proposal • 26 December 2026 • Draft for maintainer review**
 
 [Project overview](../README.md) · [Milestone plans](../ROADMAP.md)

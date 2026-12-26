@@ -1,5 +1,7 @@
 # pg-impact roadmap
 
+**Approved v0.1 scope** — [read-only synthetic rollout report](docs/v0.1.md). Only the SQL portions of I1–I3 apply. The broader milestones and integration sequence below remain proposals. No upstream work blocks v0.1.
+
 **Current stage — synthetic prototype.** The repository has a reviewed example format, an in-memory reference model, a read-only SQL query and PostgreSQL 18 CI. No extension package or production profile has been released.
 
 The milestone names below describe acceptance criteria. They make no release-date commitments. The [technical design](docs/design.md#8-implementation-roadmap) includes the original effort estimates and integration dependencies. IDs below identify planned work across repositories, independent of upstream issue numbers.
@@ -11,7 +13,7 @@ The milestone names below describe acceptance criteria. They make no release-dat
 | [C · Process changes incrementally](plans/C-incremental.md) | MDM-3 in pg-mdm, T2 in pg-trickle, I6 in pg-impact | Selective results equal full recomputation through recovery, including splits and lost history |
 | [D · Guard local actions](plans/D-execution.md) | I7 in pg-impact with upstream lifecycle and authorization support | One qualified local effect path, independently gated from MDM routing |
 
-## Next changes
+## Proposed integration work beyond v0.1
 
 1. **I1** — record the installed pg-react comparison contract and build a reproducible synthetic integration environment. The JSON fixture and local tests are in place.
 2. **I2** — use the four fixture change sets with the real comparison API, check individual keys and verify no operational writes.

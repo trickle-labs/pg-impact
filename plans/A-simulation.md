@@ -1,5 +1,7 @@
 # A · Compare decisions before deployment
 
+[v0.1](../docs/v0.1.md) covers only independent batch validation (I1), four-scenario SQL (I2) and explanations with distinct exposure (I2/I3). The broader checks below remain separate.
+
 [Roadmap](../ROADMAP.md) · [Simulation design](../docs/design.md#4-simulation)
 
 **Outcome.** A policy author can explain which orders change under two membership maps and two policies, including changes visible only when both proposals are applied.
