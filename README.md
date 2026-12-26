@@ -56,6 +56,7 @@ See the [fixture guide](fixtures/README.md) to interpret the output or export th
 
 The first integration will compare a direct table of matching order IDs with pg-react. The order is the stable subject. Customer identity can change without creating a new order.
 
+- [Open architecture questions](https://github.com/trickle-labs/pg-impact/issues/1) and [Wayfinder guide](AGENTS.md#decision-planning)
 - [Roadmap and implementation plans](ROADMAP.md)
 - [Technical design and proposed SQL interfaces](docs/design.md)
 - [Contributing and testing](CONTRIBUTING.md)

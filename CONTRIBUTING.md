@@ -2,6 +2,10 @@
 
 Start with the [roadmap](ROADMAP.md) and [design](docs/design.md). Scope each change to an observable result. Include the smallest synthetic example that exercises it. Keep proposed interfaces clearly labeled until the implementation and tests land.
 
+## Planning decisions
+
+Use the [Wayfinder map](https://github.com/trickle-labs/pg-impact/issues/1) to see which product and architecture decisions remain open. The [agent guide](AGENTS.md#decision-planning) explains the seven optional skills. Keep ordinary implementation work separate from these questions.
+
 ## Development loop
 
 1. Run `make demo` and `make test` with Python 3.10 or newer. The model and tests use the standard library.
