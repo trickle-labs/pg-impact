@@ -4,7 +4,7 @@ import os
 import unittest
 from copy import deepcopy
 
-from reference.rollout import CAPTURE, declaration, report
+from reference.rollout import CAPTURE, ROOT, declaration, report
 
 
 @unittest.skipUnless(os.environ.get("PGIMPACT_PG") == "1", "use make test-pg")
@@ -19,9 +19,47 @@ class Rollout(unittest.TestCase):
         self.assertEqual(report(raw, self.expected, reader or self.reader),
                          {"status": "UNKNOWN", "reason": reason})
 
+        self.assertIsNone(report(raw, self.expected, reader or self.reader, ROOT / "tests/full.sql"))
+
+    def compare(self):
+        raw = json.dumps(self.batch)
+        result = report(raw, self.expected, self.reader)
+        self.assertEqual(result["status"], "COMPLETE", result)
+        oracle = report(raw, self.expected, self.reader, ROOT / "tests/full.sql")
+        self.assertEqual(len(oracle), 16)
+        self.assertEqual(result["decisions"], oracle)
+        return result
+
+    def test_four_scenarios(self):
+        fixture = json.loads((ROOT / "fixtures/orders-v1.json").read_text())
+        rows = self.compare()["decisions"]
+        for name, world in fixture["worlds"].items():
+            self.assertEqual([d["order_id"] for d in rows if d["scenario"] == name and d["review"]],
+                             world["matches"])
+
+    def test_strict_threshold_and_changed_batch(self):
+        for cents, matches in ((8000000, [7004]), (8500000, [7001, 7002, 7004])):
+            for data in (self.batch, self.expected):
+                data["batch"] = str(cents)
+                data["boundary"] = "capture-" + str(cents)
+                data["ledger"]["12"]["cents"] = cents
+            rows = self.compare()["decisions"]
+            self.assertEqual([d["order_id"] for d in rows if d["scenario"] == "M1P0" and d["review"]],
+                             matches)
+
+    def test_labels_and_overflow(self):
+        original = self.compare()
+        for data in (self.batch, self.expected):
+            data["memberships"]["M1"].update(A="z", B="z")
+            data["thresholds_cents"] = {"P1": 10000000, "P0": 15000000}
+        self.assertEqual(self.compare(), original)
+        for data in (self.batch, self.expected):
+            data["ledger"]["12"]["cents"] = 2**63 - 1
+        self.rejected(self.batch, "balance overflow")
+
     def test_admit_retry(self):
         result = report(CAPTURE.read_text(), self.expected, self.reader)
-        self.assertEqual(result["status"], "ADMITTED")
+        self.assertEqual(result["status"], "COMPLETE")
         for key in ("batch", "boundary", "contract", "evaluator", "as_of"):
             self.assertEqual(result[key], self.expected[key])
         self.assertEqual(report(CAPTURE.read_text(), self.expected, self.reader), result)

@@ -57,9 +57,46 @@ admission AS MATERIALIZED (
                           OR NOT pg_input_is_valid(value::text,'bigint')) THEN 'policy'
     END AS reason
     FROM checked
+),
+valid AS MATERIALIZED (
+    SELECT b FROM admission WHERE reason IS NULL
+),
+members AS (
+    SELECT model, account, component
+    FROM valid, jsonb_each(b->'memberships') m(model, assignments),
+         jsonb_each_text(assignments) a(account, component)
+),
+ledger AS (
+    SELECT id, item->>'account' AS account, (item->>'cents')::bigint AS cents
+    FROM valid, jsonb_each(b->'ledger') l(id, item)
+),
+balances AS (
+    SELECT model, component, array_agg(DISTINCT account ORDER BY account) AS members,
+           coalesce(jsonb_object_agg(id, cents) FILTER (WHERE id IS NOT NULL), '{}') AS items,
+           coalesce(sum(cents), 0) AS balance_cents
+    FROM members LEFT JOIN ledger USING (account)
+    GROUP BY model, component
+),
+decisions AS (
+    SELECT order_key::int AS order_id, model || policy AS scenario,
+           members, items, balance_cents, threshold::bigint AS threshold_cents,
+           balance_cents > threshold::bigint AS review
+    FROM valid CROSS JOIN LATERAL jsonb_each_text(b->'orders') o(order_key, account)
+    JOIN members USING (account)
+    JOIN balances USING (model, component)
+    CROSS JOIN LATERAL jsonb_each_text(b->'thresholds_cents') p(policy, threshold)
+),
+coverage AS (
+    SELECT CASE
+        WHEN count(*) <> 16 OR count(DISTINCT (order_id, scenario)) <> 16 THEN 'outcome coverage'
+        WHEN bool_or(balance_cents NOT BETWEEN -9223372036854775808 AND 9223372036854775807)
+            THEN 'balance overflow'
+    END AS failure
+    FROM decisions
 )
-SELECT CASE WHEN reason IS NULL THEN jsonb_build_object(
-        'status','ADMITTED', 'batch',b->'batch', 'boundary',b->'boundary',
-        'as_of',b->'as_of', 'contract',b->'contract', 'evaluator',b->'evaluator')
-    ELSE jsonb_build_object('status','UNKNOWN','reason',reason) END
-FROM admission;
+SELECT CASE WHEN coalesce(reason, failure) IS NULL THEN jsonb_build_object(
+        'status','COMPLETE', 'batch',b->'batch', 'boundary',b->'boundary',
+        'as_of',b->'as_of', 'contract',b->'contract', 'evaluator',b->'evaluator',
+        'decisions',(SELECT jsonb_agg(d ORDER BY order_id, scenario) FROM decisions d))
+    ELSE jsonb_build_object('status','UNKNOWN','reason',coalesce(reason, failure)) END
+FROM admission CROSS JOIN coverage;
