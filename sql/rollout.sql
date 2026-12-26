@@ -86,17 +86,44 @@ decisions AS (
     JOIN balances USING (model, component)
     CROSS JOIN LATERAL jsonb_each_text(b->'thresholds_cents') p(policy, threshold)
 ),
+explained AS (
+    SELECT d.*,
+           CASE WHEN review = bool_or(review) FILTER (WHERE scenario = 'M0P0') OVER per_order
+                THEN 'UNCHANGED' WHEN review THEN 'ADDED' ELSE 'CLEARED' END AS transition,
+           sum(CASE WHEN scenario IN ('M0P0','M1P1') THEN review::int ELSE -review::int END)
+               OVER per_order AS interaction,
+           bool_and(review = (scenario = 'M1P1')) OVER per_order AS requires_both,
+           bool_or(review) OVER per_policy <> bool_and(review) OVER per_policy AS identity_changed
+    FROM decisions d
+    WINDOW per_order AS (PARTITION BY order_id),
+           per_policy AS (PARTITION BY order_id, right(scenario,2))
+),
+-- An item shared by two orders or both maps counts once within a policy.
+affected AS (
+    SELECT DISTINCT right(scenario,2) AS policy, jsonb_object_keys(items) AS id
+    FROM explained WHERE identity_changed
+),
+exposure AS (
+    SELECT policy, coalesce(sum(cents), 0) AS cents
+    FROM (VALUES ('P0'),('P1')) p(policy)
+    LEFT JOIN affected USING (policy)
+    LEFT JOIN ledger USING (id)
+    GROUP BY policy
+),
 coverage AS (
     SELECT CASE
         WHEN count(*) <> 16 OR count(DISTINCT (order_id, scenario)) <> 16 THEN 'outcome coverage'
         WHEN bool_or(balance_cents NOT BETWEEN -9223372036854775808 AND 9223372036854775807)
             THEN 'balance overflow'
+        WHEN EXISTS (SELECT FROM exposure WHERE cents NOT BETWEEN -9223372036854775808 AND 9223372036854775807)
+            THEN 'exposure overflow'
     END AS failure
     FROM decisions
 )
 SELECT CASE WHEN coalesce(reason, failure) IS NULL THEN jsonb_build_object(
         'status','COMPLETE', 'batch',b->'batch', 'boundary',b->'boundary',
         'as_of',b->'as_of', 'contract',b->'contract', 'evaluator',b->'evaluator',
-        'decisions',(SELECT jsonb_agg(d ORDER BY order_id, scenario) FROM decisions d))
+        'exposure_cents',(SELECT jsonb_object_agg(policy, cents) FROM exposure),
+        'decisions',(SELECT jsonb_agg(d ORDER BY order_id, scenario) FROM explained d))
     ELSE jsonb_build_object('status','UNKNOWN','reason',coalesce(reason, failure)) END
 FROM admission CROSS JOIN coverage;

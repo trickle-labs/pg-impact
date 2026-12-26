@@ -2,6 +2,8 @@
 
 [v0.1](../docs/v0.1.md) covers only independent batch validation (I1), four-scenario SQL (I2) and explanations with distinct exposure (I2/I3). The broader checks below remain separate.
 
+The [report](../sql/rollout.sql) and [PostgreSQL 18 tests](../tests/test_rollout.py) cover [batch admission](https://github.com/trickle-labs/pg-impact/issues/14), [scenario comparison](https://github.com/trickle-labs/pg-impact/issues/15) and [decision explanations](https://github.com/trickle-labs/pg-impact/issues/16). Run `make test-pg` to compare with [independent full SQL](../tests/full.sql).
+
 [Roadmap](../ROADMAP.md) · [Simulation design](../docs/design.md#4-simulation)
 
 **Outcome.** A policy author can explain which orders change under two membership maps and two policies, including changes visible only when both proposals are applied.

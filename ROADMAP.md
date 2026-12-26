@@ -2,7 +2,7 @@
 
 **Approved v0.1 scope** — [read-only synthetic rollout report](docs/v0.1.md). Only the SQL portions of I1–I3 apply. The broader milestones and integration sequence below remain proposals. No upstream work blocks v0.1.
 
-**Current stage — synthetic prototype.** The repository has a reviewed example format, an in-memory reference model, a read-only SQL query and PostgreSQL 18 CI. No extension package or production profile has been released.
+**Current stage — synthetic prototype.** The repository has a reviewed example format, an in-memory reference model, a [read-only SQL report](sql/rollout.sql) and PostgreSQL 18 CI with [independent verification](tests/full.sql). No extension package or production profile has been released.
 
 The milestone names below describe acceptance criteria. They make no release-date commitments. The [technical design](docs/design.md#8-implementation-roadmap) includes the original effort estimates and integration dependencies. IDs below identify planned work across repositories, independent of upstream issue numbers.
 

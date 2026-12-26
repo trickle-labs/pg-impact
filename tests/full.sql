@@ -16,7 +16,16 @@ verified AS (
       AND extract(epoch FROM statement_timestamp()) >= (expected->>'as_of')::numeric
       AND extract(epoch FROM statement_timestamp()) < (expected->>'expires')::numeric
       AND (SELECT count(*) FROM jsonb_each(expected->'orders')) = 4
+      AND expected->'orders' ?& ARRAY['7001','7002','7003','7004']
       AND (SELECT count(*) FROM jsonb_each(expected->'ledger')) = 4
+      AND expected->'ledger' ?& ARRAY['11','12','13','14']
+      AND expected->'thresholds_cents' ?& ARRAY['P0','P1']
+      AND NOT EXISTS (
+          SELECT FROM jsonb_each(actual->'ledger')
+          WHERE jsonb_typeof(value->'cents') IS DISTINCT FROM 'number'
+             OR NOT pg_input_is_valid(value->>'cents','bigint')
+             OR coalesce(value->>'account','') NOT IN ('A','B','C','D')
+      )
       AND NOT EXISTS (
           SELECT FROM (VALUES ('M0'),('M1')) m(model), unnest(ARRAY['A','B','C','D']) a(account)
           WHERE nullif(expected->'memberships'->model->>account, '') IS NULL
@@ -39,7 +48,35 @@ oracle AS (
         FROM jsonb_each(e->'ledger')
         WHERE mapping->>(value->>'account') = mapping->>account
     ) facts
+),
+comparison AS (
+    SELECT o.*,
+           CASE WHEN o.review AND NOT base.review THEN 'ADDED'
+                WHEN base.review AND NOT o.review THEN 'CLEARED' ELSE 'UNCHANGED' END AS transition,
+           combined.review::int - link.review::int - policy.review::int + base.review::int AS interaction,
+           combined.review AND NOT (base.review OR link.review OR policy.review) AS requires_both,
+           CASE WHEN o.scenario LIKE '%P0' THEN base.review <> link.review
+                ELSE policy.review <> combined.review END AS identity_changed
+    FROM oracle o
+    JOIN oracle base USING (order_id)
+    JOIN oracle link USING (order_id)
+    JOIN oracle policy USING (order_id)
+    JOIN oracle combined USING (order_id)
+    WHERE base.scenario = 'M0P0' AND link.scenario = 'M1P0'
+      AND policy.scenario = 'M0P1' AND combined.scenario = 'M1P1'
+),
+totals AS (
+    SELECT policy, (SELECT coalesce(sum((item->>'cents')::numeric),0)
+                    FROM verified, jsonb_each(e->'ledger') l(id,item)
+                    WHERE EXISTS (SELECT FROM comparison
+                                  WHERE scenario LIKE '%' || policy
+                                    AND identity_changed AND items ? id)) AS cents
+    FROM (VALUES ('P0'),('P1')) p(policy)
 )
 SELECT CASE WHEN count(*) = 16 AND bool_and(balance_cents BETWEEN -9223372036854775808 AND 9223372036854775807)
-            THEN jsonb_agg(oracle ORDER BY order_id, scenario) ELSE 'null'::jsonb END
-FROM oracle;
+             AND (SELECT bool_and(cents BETWEEN -9223372036854775808 AND 9223372036854775807) FROM totals)
+            THEN jsonb_build_object(
+                'decisions', jsonb_agg(comparison ORDER BY order_id, scenario),
+                'exposure_cents', (SELECT jsonb_object_agg(policy,cents) FROM totals))
+            ELSE 'null'::jsonb END
+FROM comparison;

@@ -26,7 +26,7 @@ def declaration():
 
 def report(capture, expected, reader, sql=SQL):
     result = subprocess.run(
-        ["psql", "-X", "-w", "-qAt", "-v", "ON_ERROR_STOP=1",
+        ["psql", "-X", "-w", "-qAt", "-1", "-v", "ON_ERROR_STOP=1",
          "-v", "batch=" + capture, "-v", "expected=" + json.dumps(expected),
          "-v", "reader=" + reader, "-f", str(sql)],
         env={**os.environ, "PGOPTIONS": "-c default_transaction_read_only=on"},

@@ -14,4 +14,4 @@ fixture:
 	@$(PYTHON) -m reference.model --fixture
 
 report-pg:
-	$(PYTHON) -m reference.rollout
+	@$(PYTHON) -m reference.rollout
