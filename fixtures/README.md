@@ -32,3 +32,11 @@ diff -u fixtures/orders-v1.json /tmp/pg-impact-orders.json
 ```
 
 The JSON is a reviewed expectation. Keep it under version control and inspect the differences before updating it. The SQL example carries independent literal inputs so it runs directly in psql. Preserve agreement at the individual order level when editing either representation.
+
+## Rollout report
+
+For v0.1, [the capture](rollout-v0.1.json) contains only synthetic inputs. Keys 7001–7004 map orders to source accounts A–D. Ledger keys 11–14 identify booked items. Each source has one component per map. The raw JSON must have unique keys, including nested assignments. The [demo caller](../reference/rollout.py) builds a separate declaration from the reviewed inputs in `orders-v1.json`, excluding `worlds` and `case_at_p1`. Never derive that declaration from the capture under test.
+
+The demo pins a single source revision (`boundary`) across the entire batch and checks the PostgreSQL reader against the configured user. Capture completeness, full visibility and the revision are synthetic application assertions. There are no live tables or row security policies to inspect. The as-of time and expiry use Unix seconds. Retry checks expiry at statement start. Use the same checkout for the evaluator and its declaration. A corrected batch requires a new declaration and boundary.
+
+Run `make report-pg` as described in the [README](../README.md#try-it). The SQL returns one complete document or an unknown status with a reason. On psql failure the caller discards output. Each of the 16 decisions includes its transition from M0P0, members and item amounts in cents. Interaction and `requires_both` describe the order across all four scenarios. `identity_changed` compares the two outcomes at that policy. Read `exposure_cents` once per policy.

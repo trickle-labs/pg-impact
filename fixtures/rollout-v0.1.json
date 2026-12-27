@@ -1,0 +1,25 @@
+{
+  "batch": "orders-1",
+  "domain": "synthetic",
+  "boundary": "capture-1",
+  "as_of": 1767225600,
+  "expires": 4102444800,
+  "complete": true,
+  "visibility": "full",
+  "contract": "0.1",
+  "evaluator": "0.1",
+  "currency": "EUR",
+  "comparison": ">",
+  "orders": {"7001":"A", "7002":"B", "7003":"C", "7004":"D"},
+  "ledger": {
+    "11": {"account":"A", "cents":7000000},
+    "12": {"account":"B", "cents":6500000},
+    "13": {"account":"C", "cents":12000000},
+    "14": {"account":"D", "cents":16000000}
+  },
+  "memberships": {
+    "M0": {"A":"a", "B":"b", "C":"c", "D":"d"},
+    "M1": {"A":"a", "B":"a", "C":"c", "D":"d"}
+  },
+  "thresholds_cents": {"P0":15000000, "P1":10000000}
+}

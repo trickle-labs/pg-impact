@@ -4,9 +4,7 @@
 
 **Which business decisions change when records are linked, corrected or evaluated under a new policy?**
 
-pg-impact is a SQL-first project for PostgreSQL. It compares proposed changes, identifies earlier decisions that need a second look and helps stewards prioritize unresolved identities by their consequences.
-
-**Current status — synthetic prototype.** Run a read-only SQL example and a Python reference model today. The example uses supplied identity mappings. Extension integration, persistent decision history, queue ranking and live actions are planned. Use synthetic data only.
+The [v0.1 synthetic prototype](docs/v0.1.md) helps a policy author compare a proposed account link and a threshold change together. One read-only PostgreSQL query validates the batch and explains each order. It requires no extensions and creates no work. Use synthetic data only.
 
 ## Try it
 
@@ -19,14 +17,16 @@ make test
 
 Without Make, use `python3 -m reference.model` and `python3 -m unittest discover -s tests -v`.
 
-To run the [SQL example](examples/orders.sql), use a disposable PostgreSQL 18 database. Configure the usual `PGHOST`, `PGDATABASE` and `PGUSER` settings and noninteractive authentication.
+To run the [rollout report](sql/rollout.sql), use psql with a disposable PostgreSQL 18 database. Configure the usual `PGHOST`, `PGDATABASE` and `PGUSER` settings and noninteractive authentication.
 
 ```sh
-psql -X -v ON_ERROR_STOP=1 -f examples/orders.sql
+make report-pg
 make test-pg
 ```
 
-The SQL file contains one SELECT and creates no objects. CI compares its PostgreSQL results with the checked-in fixture. The local `make test` runs a portable query check using Python's SQLite module and skips the PostgreSQL test.
+`make report-pg` prints one JSON report. Look for `requires_both` on orders 7001 and 7002. The report compares the [synthetic capture](fixtures/rollout-v0.1.json) with a declaration built separately from the [reviewed fixture](fixtures/orders-v1.json). Missing or conflicting evidence returns `UNKNOWN` and a reason, with no exact totals. See the [input and output notes](fixtures/README.md#rollout-report).
+
+`make test-pg` compares the report with [independent hand-written full SQL](tests/full.sql) on PostgreSQL 18. The portable `make test` skips PostgreSQL. The original literal example still runs with `psql -X -v ON_ERROR_STOP=1 -f examples/orders.sql`.
 
 ## What the example reveals
 
@@ -45,7 +45,7 @@ Two accounts owe €70,000 and €65,000. A proposed identity change links them.
 
 See the [fixture guide](fixtures/README.md) to interpret the output or export the four proposed change sets.
 
-## Architecture
+## Proposed integrations beyond v0.1
 
 | Project | Responsibility |
 |---|---|
@@ -54,9 +54,9 @@ See the [fixture guide](fixtures/README.md) to interpret the output or export th
 | [pg-react](https://github.com/trickle-labs/pg-react) | Compare policies, track rule lifecycle and execute authorized work |
 | **pg-impact** | Compare scenarios, connect decisions to evidence, plan corrections and report case impact |
 
-The first integration will compare a direct table of matching order IDs with pg-react. The order is the stable subject. Customer identity can change without creating a new order.
+A proposed integration would compare a direct table of matching order IDs with pg-react. The order is the stable subject. Customer identity can change without creating a new order.
 
-- [Open architecture questions](https://github.com/trickle-labs/pg-impact/issues/1) and [Wayfinder guide](AGENTS.md#decision-planning)
+- [Architecture decision and deferred questions](https://github.com/trickle-labs/pg-impact/issues/1) and [Wayfinder guide](AGENTS.md#decision-planning)
 - [Roadmap and implementation plans](ROADMAP.md)
 - [Technical design and proposed SQL interfaces](docs/design.md)
 - [Contributing and testing](CONTRIBUTING.md)

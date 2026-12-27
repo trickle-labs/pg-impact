@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: demo test test-pg fixture
+.PHONY: report-pg demo test test-pg fixture
 demo:
 	$(PYTHON) -m reference.model
 
@@ -12,3 +12,6 @@ test-pg:
 
 fixture:
 	@$(PYTHON) -m reference.model --fixture
+
+report-pg:
+	@$(PYTHON) -m reference.rollout
